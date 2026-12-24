@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Un regalo per te</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Alegreya:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{--carta:#e9dcc3;--inchiostro:#3a2a20;--rosso:#a4262c;--oro:#c59a3d;--bianco:#fffdf8}
+*{box-sizing:border-box;margin:0}
+body{background:var(--carta) radial-gradient(#b89f7433 1px,transparent 1px) 0 0/7px 7px;color:var(--inchiostro);font:18px/1.5 Alegreya,Georgia,serif;text-align:center;overflow-x:hidden}
+h1,h2,.data{font-family:Caveat,cursive;line-height:1.1}
+#intro{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;padding:20px}
+h1{font-size:3rem;color:var(--rosso)}
+#pacco{position:relative;width:200px;height:190px;border:0;background:none;cursor:pointer}
+#pacco:disabled{cursor:wait;opacity:.7}
+.base,.coperchio{position:absolute;background:linear-gradient(90deg,transparent 42%,var(--oro) 42% 58%,transparent 58%),var(--rosso);box-shadow:0 8px 14px #3a2a2040}
+.base{left:10px;right:10px;bottom:0;height:130px}
+.coperchio{left:0;right:0;top:38px;height:40px;transition:transform .9s,opacity .9s}
+.fiocco{position:absolute;top:-34px;left:50%;width:44px;height:30px;border:8px solid var(--oro);border-radius:50% 50% 0 50%;transform:translateX(-100%) rotate(15deg)}
+.fiocco+.fiocco{transform:scaleX(-1) translateX(-100%) rotate(15deg)}
+#pacco:not(:disabled){animation:scuoti 2.5s infinite}
+#pacco.aperto{animation:none}
+.aperto .coperchio{transform:translate(70px,-220px) rotate(35deg);opacity:0}
+.aperto .base{transition:opacity .6s .6s;opacity:0}
+@keyframes scuoti{80%,100%{rotate:0deg}85%{rotate:-4deg}90%{rotate:4deg}95%{rotate:-2deg}}
+.coriandolo{position:fixed;left:50%;top:50%;width:9px;height:14px;pointer-events:none}
+#album{max-width:620px;margin:auto;padding:50px 20px 120px}
+h2{font-size:2.6rem}
+figure{position:relative;width:min(100%,400px);background:var(--bianco);padding:14px 14px 18px;box-shadow:0 10px 22px #3a2a2038;rotate:-2deg;margin-right:auto;opacity:0;translate:0 40px;transition:.8s}
+figure:nth-of-type(even){rotate:2deg;margin:0 0 0 auto}
+figure.visto{opacity:1;translate:0}
+figure::before{content:"";position:absolute;top:-12px;left:36%;width:28%;height:26px;background:#c59a3d88;rotate:-3deg}
+img{width:100%;display:block}
+.data{font-size:2rem;color:var(--rosso);margin-top:8px}
+.freccia{display:block;width:150px;height:130px;margin:12px auto;fill:none;stroke:var(--rosso);stroke-width:3;stroke-linecap:round;clip-path:inset(0 0 100% 0);transition:clip-path 1.2s}
+.freccia.visto{clip-path:inset(0)}
+.freccia.sx{scale:-1 1}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="intro">
+  <h1 id="saluto">Un attimo…</h1>
+  <button id="pacco" disabled aria-label="Apri il regalo"><div class="coperchio"><i class="fiocco"></i><i class="fiocco"></i></div><div class="base"></div></button>
+  <p id="stato">Sto preparando il tuo regalo</p>
+</main>
+<section id="album" hidden></section>
+<script>
+const $ = id => document.getElementById(id);
+const b64 = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
+const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo) e.textContent = testo; return e; };
+const freccia = '<path d="M75 5C150 40 0 70 75 120" stroke-dasharray="8 9"/><path d="M58 112L75 122L78 102"/>';
+
+async function prepara() {
+  const [id, k] = location.hash.slice(1).split('.');
+  if (!id || !k) throw 0;
+  const chiave = await crypto.subtle.importKey('raw', b64(k), 'AES-GCM', false, ['decrypt']);
+  const leggi = async nome => {
+    const r = await fetch(`dati/${id}/${nome}`, {cache:'no-cache'});
+    if (!r.ok) throw 0;
+    const d = await r.arrayBuffer();
+    return crypto.subtle.decrypt({name:'AES-GCM', iv:d.slice(0,12)}, chiave, d.slice(12));
+  };
+  const dati = JSON.parse(new TextDecoder().decode(await leggi('indice.bin')));
+  const album = $('album');
+  album.append(el('h2','', 'I nostri ricordi'));
+  const urls = await Promise.all(dati.ricordi.map(async r => URL.createObjectURL(new Blob([await leggi(r.file)], {type:'image/jpeg'}))));
+  dati.ricordi.forEach((r, i) => {
+    album.insertAdjacentHTML('beforeend', `<svg class="freccia ${i%2?'sx':''}" viewBox="0 0 150 130" aria-hidden="true">${freccia}</svg>`);
+    const f = el('figure'), img = el('img');
+    img.src = urls[i]; img.alt = r.testo;
+    const c = el('figcaption');
+    c.append(el('p','data', r.data), el('p','', r.testo));
+    f.append(img, c);
+    album.append(f);
+  });
+  if (dati.finale) album.append(el('h2','', dati.finale));
+  $('saluto').textContent = `Per te, ${dati.nome}`;
+  $('stato').textContent = 'Tocca il pacco per aprirlo';
+  $('pacco').disabled = false;
+}
+
+$('pacco').onclick = () => {
+  $('pacco').disabled = true;
+  $('pacco').classList.add('aperto');
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) for (let i = 0; i < 70; i++) {
+    const c = el('i','coriandolo');
+    c.style.background = ['#a4262c','#c59a3d','#2f6b4f','#fffdf8'][i%4];
+    document.body.append(c);
+    const x = (Math.random()-.5)*innerWidth, y = (Math.random()-.7)*innerHeight;
+    c.animate([{transform:'none'},{transform:`translate(${x}px,${y}px) rotate(400deg)`},{transform:`translate(${x*1.2}px,${y+500}px) rotate(900deg)`,opacity:0}], {duration:1800+Math.random()*900, easing:'ease-out', fill:'forwards'}).onfinish = () => c.remove();
+  }
+  setTimeout(() => {
+    $('intro').hidden = true; $('album').hidden = false; scrollTo(0,0);
+    const oss = new IntersectionObserver(v => v.forEach(e => e.isIntersecting && e.target.classList.add('visto')), {threshold:.15});
+    document.querySelectorAll('figure,.freccia').forEach(e => oss.observe(e));
+  }, 1500);
+};
+
+addEventListener('hashchange', () => location.reload());
+prepara().catch(() => {
+  $('saluto').textContent = 'Il regalo non si apre';
+  $('stato').textContent = 'Inquadra di nuovo il QR code e controlla la connessione.';
+});
+</script>
+</body>
+</html>
