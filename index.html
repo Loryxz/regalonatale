@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Un regalo per te</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+:root{--rosso:#b3121f;--verde:#14532d;--oro:#f2c14e;--neve:#fffdf8}
+*{box-sizing:border-box;margin:0}
+body{background:linear-gradient(#07142e,#0e2a3f 50%,#0d3b24) fixed;color:var(--neve);font:500 21px/1.5 'Cormorant Garamond',Georgia,serif;text-align:center;overflow-x:hidden;min-height:100vh}
+h1,h2{font-family:'Great Vibes',cursive;font-weight:400;color:var(--oro);line-height:1.1;text-shadow:0 0 18px #f2c14e88}
+h2{font-size:2.8rem;margin:20px 0}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:8}
+#luci{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-around;border-top:3px solid #0a2415;z-index:7}
+#luci i{width:13px;height:19px;border-radius:50%;background:currentColor;box-shadow:0 0 16px 5px currentColor;animation:lampeggia 1.2s infinite alternate}
+@keyframes lampeggia{to{opacity:.25;box-shadow:none}}
+#intro{position:fixed;inset:0;z-index:5;border:0;width:100%;font:inherit;color:inherit;cursor:pointer;background:none;overflow:hidden}
+.anta{position:absolute;top:0;bottom:0;width:50.2%;background:repeating-linear-gradient(45deg,transparent 0 38px,#f2c14e1f 38px 39px),repeating-linear-gradient(-45deg,transparent 0 38px,#f2c14e1f 38px 39px),#5c0a14;transition:transform 2.2s cubic-bezier(.7,0,.2,1) .7s}
+.sx0{left:0;box-shadow:inset -30px 0 60px #0005}.dx0{right:0;box-shadow:inset 30px 0 60px #0005}
+.sx0::after,.dx0::after{content:"";position:absolute;top:0;bottom:0;width:2px;background:var(--oro)}.sx0::after{right:0}.dx0::after{left:0}
+.aperto .sx0{transform:translateX(-101%)}.aperto .dx0{transform:translateX(101%)}
+.nastro{position:absolute;left:0;right:0;top:36%;height:34px;margin-top:-17px;background:linear-gradient(#9c7326,#f7dc93 45%,#b8892f);box-shadow:0 5px 14px #0007;transition:opacity .8s,scale .8s}
+#fiocco{position:absolute;top:36%;left:50%;width:200px;translate:-50% -38%;filter:drop-shadow(0 6px 8px #0007);transition:opacity .8s,scale .8s}
+#centro{position:absolute;left:8%;right:8%;top:58%;display:flex;flex-direction:column;align-items:center;gap:14px;transition:opacity .7s}
+#centro h1{font-size:2.7rem}
+#stato{font-size:1rem;letter-spacing:.12em;text-transform:uppercase;animation:respira 2.4s infinite}
+@keyframes respira{50%{opacity:.45}}
+.aperto .nastro,.aperto #fiocco{opacity:0;scale:1.15}.aperto #centro{opacity:0}
+#album{max-width:620px;margin:auto;padding:60px 20px}
+#dedica{background:var(--neve);color:#3a2a20;border:8px double var(--rosso);border-radius:8px;padding:26px 20px;font:italic 500 1.5rem/1.5 'Cormorant Garamond',Georgia,serif;white-space:pre-line;box-shadow:0 0 40px #f2c14e55}
+figure{width:min(100%,400px);background:var(--neve);color:#3a2a20;padding:14px;border:2px solid var(--oro);box-shadow:0 0 30px #f2c14e44;rotate:-2deg;margin-right:auto;position:relative;opacity:0;translate:-60px 40px;scale:.9;transition:.9s}
+figure.destra{rotate:2deg;margin:0 0 0 auto;translate:60px 40px}
+figure.visto{opacity:1;translate:0;scale:1}
+img{width:100%;display:block}
+figcaption p{margin-top:6px}
+.data{font:2.1rem 'Great Vibes',cursive;color:var(--rosso)}
+.freccia{display:block;width:150px;height:130px;margin:8px auto;fill:none;stroke-width:8;stroke-linecap:round;clip-path:inset(0 0 100% 0);transition:clip-path 1.3s}
+.freccia.visto{clip-path:inset(0)}.freccia.sx{scale:-1 1}
+#albero{font:1.5rem/1.15 sans-serif;margin-top:40px;white-space:pre;filter:drop-shadow(0 0 10px #f2c14e88)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="neve"></canvas>
+<div id="luci"></div>
+<section id="album" hidden></section>
+<button id="intro" disabled>
+  <span class="anta sx0"></span><span class="anta dx0"></span>
+  <span class="nastro"></span>
+  <svg id="fiocco" viewBox="0 0 200 130" fill="#d9ad4f" stroke="#f7dc93" stroke-width="1.5" aria-hidden="true">
+    <path d="M93 55L62 125l16-7 12 12 15-70zM107 55l31 70-16-7-12 12-15-70z"/>
+    <path d="M100 50C60 0 5 5 12 45S70 75 100 50zM100 50c40-50 95-45 88-5s-58 30-88 5z"/>
+    <rect x="86" y="37" width="28" height="27" rx="9"/>
+  </svg>
+  <span id="centro"><h1 id="saluto">Un attimo…</h1><span id="stato">Sto preparando il tuo regalo</span></span>
+</button>
+<script>
+const $ = id => document.getElementById(id);
+const b64 = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
+const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo) e.textContent = testo; return e; };
+
+for (let i = 0; i < 12; i++) { const l = el('i'); l.style.color = ['#ff3b3b','#ffd23f','#3bff7a','#4db8ff'][i%4]; l.style.animationDelay = i%3*.35+'s'; $('luci').append(l); }
+
+const cv = $('neve'), g = cv.getContext('2d');
+const fiocchi = Array.from({length:120}, () => ({x:Math.random(), y:Math.random(), r:1+Math.random()*3}));
+(function disegna(t = 0) {
+  if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
+  g.clearRect(0,0,cv.width,cv.height);
+  g.fillStyle = '#fffc';
+  for (const f of fiocchi) {
+    f.y = (f.y + f.r*.0005) % 1;
+    g.beginPath(); g.arc(f.x*cv.width + Math.sin(t/900+f.r*9)*12, f.y*cv.height, f.r, 0, 7); g.fill();
+  }
+  requestAnimationFrame(disegna);
+})();
+async function prepara() {
+  const [id, k] = location.hash.slice(1).split('.');
+  if (!id || !k) throw 0;
+  const chiave = await crypto.subtle.importKey('raw', b64(k), 'AES-GCM', false, ['decrypt']);
+  const leggi = async nome => {
+    const r = await fetch(`dati/${id}/${nome}`, {cache:'no-cache'});
+    if (!r.ok) throw 0;
+    const d = await r.arrayBuffer();
+    return crypto.subtle.decrypt({name:'AES-GCM', iv:d.slice(0,12)}, chiave, d.slice(12));
+  };
+  const dati = JSON.parse(new TextDecoder().decode(await leggi('indice.bin')));
+  const urls = await Promise.all(dati.ricordi.map(async r => URL.createObjectURL(new Blob([await leggi(r.file)], {type:'image/jpeg'}))));
+  const album = $('album');
+  album.append(el('h2','', `Buon Natale, ${dati.nome}!`));
+  if (dati.dedica) album.append(el('p','', dati.dedica)), album.lastChild.id = 'dedica';
+  dati.ricordi.forEach((r, i) => {
+    const curva = 'd="M75 5C150 40 0 70 75 118M58 108L76 122L84 101"';
+    album.insertAdjacentHTML('beforeend', `<svg class="freccia ${i%2?'sx':''}" viewBox="0 0 150 130" aria-hidden="true"><path ${curva} stroke="#fff"/><path ${curva} stroke="#e01b2d" stroke-dasharray="9 13"/></svg>`);
+    const f = el('figure', i%2 ? 'destra' : ''), img = el('img');
+    img.src = urls[i]; img.alt = r.testo || 'Un nostro ricordo';
+    f.append(img);
+    if (r.data || r.testo) {
+      const c = el('figcaption');
+      if (r.data) c.append(el('p','data', r.data));
+      if (r.testo) c.append(el('p','', r.testo));
+      f.append(c);
+    }
+    album.append(f);
+  });
+  const albero = el('div','', '⭐\n🎄🔴🎄\n🎄🟡🎄🔵🎄\n🎄🔵🎄🔴🎄🟡🎄\n🟫\n🎁🎁🎁🎁');
+  albero.id = 'albero';
+  album.append(albero);
+  if (dati.finale) album.append(el('h2','', dati.finale));
+  $('saluto').textContent = `Per te, ${dati.nome}`;
+  $('stato').textContent = 'Tocca per aprire';
+  $('intro').disabled = false;
+}
+
+$('intro').onclick = () => {
+  $('intro').disabled = true;
+  $('album').hidden = false; scrollTo(0,0);
+  $('intro').classList.add('aperto');
+  setTimeout(() => {
+    $('intro').hidden = true;
+    const oss = new IntersectionObserver(v => v.forEach(e => e.isIntersecting && e.target.classList.add('visto')), {threshold:.15});
+    document.querySelectorAll('figure,.freccia').forEach(e => oss.observe(e));
+  }, 3000);
+};
+
+addEventListener('hashchange', () => location.reload());
+prepara().catch(() => {
+  $('saluto').textContent = 'Qualcosa è andato storto';
+  $('stato').textContent = '';
+});
+</script>
+</body>
+</html>
